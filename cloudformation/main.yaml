@@ -1,0 +1,79 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: NT548 Lab 01 - root stack
+Parameters:
+  ProjectName: {Type: String, Default: nt548-cfn}
+  VpcCidr: {Type: String, Default: 10.0.0.0/16}
+  PublicSubnetCidr: {Type: String, Default: 10.0.1.0/24}
+  PrivateSubnetCidr: {Type: String, Default: 10.0.2.0/24}
+  AvailabilityZone: {Type: 'AWS::EC2::AvailabilityZone::Name', Default: ap-southeast-1a}
+  MyIpCidr:
+    Type: String
+  KeyName: {Type: 'AWS::EC2::KeyPair::KeyName'}
+  InstanceType: {Type: String, Default: t3.micro}
+
+Resources:
+  VpcStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: modules/vpc.yaml
+      Parameters:
+        ProjectName: !Ref ProjectName
+        VpcCidr: !Ref VpcCidr
+        PublicSubnetCidr: !Ref PublicSubnetCidr
+        PrivateSubnetCidr: !Ref PrivateSubnetCidr
+        AvailabilityZone: !Ref AvailabilityZone
+
+  NatStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: modules/nat.yaml
+      Parameters:
+        ProjectName: !Ref ProjectName
+        PublicSubnetId: !GetAtt VpcStack.Outputs.PublicSubnetId
+
+  RouteStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: modules/routes.yaml
+      Parameters:
+        ProjectName: !Ref ProjectName
+        VpcId: !GetAtt VpcStack.Outputs.VpcId
+        InternetGatewayId: !GetAtt VpcStack.Outputs.InternetGatewayId
+        NatGatewayId: !GetAtt NatStack.Outputs.NatGatewayId
+        PublicSubnetId: !GetAtt VpcStack.Outputs.PublicSubnetId
+        PrivateSubnetId: !GetAtt VpcStack.Outputs.PrivateSubnetId
+
+  SecurityStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: modules/security.yaml
+      Parameters:
+        ProjectName: !Ref ProjectName
+        VpcId: !GetAtt VpcStack.Outputs.VpcId
+        MyIpCidr: !Ref MyIpCidr
+
+  Ec2Stack:
+    Type: AWS::CloudFormation::Stack
+    DependsOn: RouteStack
+    Properties:
+      TemplateURL: modules/ec2.yaml
+      Parameters:
+        ProjectName: !Ref ProjectName
+        InstanceType: !Ref InstanceType
+        KeyName: !Ref KeyName
+        PublicSubnetId: !GetAtt VpcStack.Outputs.PublicSubnetId
+        PrivateSubnetId: !GetAtt VpcStack.Outputs.PrivateSubnetId
+        PublicSgId: !GetAtt SecurityStack.Outputs.PublicSgId
+        PrivateSgId: !GetAtt SecurityStack.Outputs.PrivateSgId
+
+Outputs:
+  VpcId: {Value: !GetAtt VpcStack.Outputs.VpcId}
+  DefaultSecurityGroupId: {Value: !GetAtt VpcStack.Outputs.DefaultSecurityGroupId}
+  InternetGatewayId: {Value: !GetAtt VpcStack.Outputs.InternetGatewayId}
+  PublicSubnetId: {Value: !GetAtt VpcStack.Outputs.PublicSubnetId}
+  PrivateSubnetId: {Value: !GetAtt VpcStack.Outputs.PrivateSubnetId}
+  NatGatewayId: {Value: !GetAtt NatStack.Outputs.NatGatewayId}
+  PublicSecurityGroupId: {Value: !GetAtt SecurityStack.Outputs.PublicSgId}
+  PrivateSecurityGroupId: {Value: !GetAtt SecurityStack.Outputs.PrivateSgId}
+  PublicInstanceIp: {Value: !GetAtt Ec2Stack.Outputs.PublicIp}
+  PrivateInstanceIp: {Value: !GetAtt Ec2Stack.Outputs.PrivateIp}

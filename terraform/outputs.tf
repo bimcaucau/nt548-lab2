@@ -1,0 +1,10 @@
+output "VpcId" { value = module.vpc.vpc_id }
+output "DefaultSecurityGroupId" { value = module.vpc.default_security_group_id }
+output "InternetGatewayId" { value = module.vpc.internet_gateway_id }
+output "PublicSubnetId" { value = module.vpc.public_subnet_id }
+output "PrivateSubnetId" { value = module.vpc.private_subnet_id }
+output "NatGatewayId" { value = module.nat_gateway.nat_gateway_id }
+output "PublicSecurityGroupId" { value = module.security_groups.public_sg_id }
+output "PrivateSecurityGroupId" { value = module.security_groups.private_sg_id }
+output "PublicInstanceIp" { value = module.ec2.public_ip }
+output "PrivateInstanceIp" { value = module.ec2.private_ip }

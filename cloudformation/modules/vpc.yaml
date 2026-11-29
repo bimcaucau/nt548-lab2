@@ -1,0 +1,43 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: VPC, subnets, Internet Gateway
+Parameters:
+  ProjectName: {Type: String}
+  VpcCidr: {Type: String}
+  PublicSubnetCidr: {Type: String}
+  PrivateSubnetCidr: {Type: String}
+  AvailabilityZone: {Type: String}
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: !Ref VpcCidr
+      Tags: [{Key: Name, Value: !Sub '${ProjectName}-vpc'}]
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags: [{Key: Name, Value: !Sub '${ProjectName}-igw'}]
+  IgwAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: !Ref PublicSubnetCidr
+      AvailabilityZone: !Ref AvailabilityZone
+      Tags: [{Key: Name, Value: !Sub '${ProjectName}-public'}]
+  PrivateSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: !Ref PrivateSubnetCidr
+      AvailabilityZone: !Ref AvailabilityZone
+      Tags: [{Key: Name, Value: !Sub '${ProjectName}-private'}]
+Outputs:
+  VpcId: {Value: !Ref Vpc}
+  DefaultSecurityGroupId: {Value: !GetAtt Vpc.DefaultSecurityGroup}
+  InternetGatewayId: {Value: !Ref InternetGateway}
+  PublicSubnetId: {Value: !Ref PublicSubnet}
+  PrivateSubnetId: {Value: !Ref PrivateSubnet}

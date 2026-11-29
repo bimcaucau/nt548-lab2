@@ -1,0 +1,41 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Public and private EC2 instances
+Parameters:
+  ProjectName: {Type: String}
+  InstanceType: {Type: String}
+  KeyName: {Type: 'AWS::EC2::KeyPair::KeyName'}
+  PublicSubnetId: {Type: 'AWS::EC2::Subnet::Id'}
+  PrivateSubnetId: {Type: 'AWS::EC2::Subnet::Id'}
+  PublicSgId: {Type: 'AWS::EC2::SecurityGroup::Id'}
+  PrivateSgId: {Type: 'AWS::EC2::SecurityGroup::Id'}
+  LatestAmi:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+Resources:
+  PublicInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref LatestAmi
+      InstanceType: !Ref InstanceType
+      KeyName: !Ref KeyName
+      NetworkInterfaces:
+        - DeviceIndex: '0'
+          SubnetId: !Ref PublicSubnetId
+          GroupSet: [!Ref PublicSgId]
+          AssociatePublicIpAddress: true
+      Tags: [{Key: Name, Value: !Sub '${ProjectName}-public-ec2'}]
+  PrivateInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref LatestAmi
+      InstanceType: !Ref InstanceType
+      KeyName: !Ref KeyName
+      NetworkInterfaces:
+        - DeviceIndex: '0'
+          SubnetId: !Ref PrivateSubnetId
+          GroupSet: [!Ref PrivateSgId]
+          AssociatePublicIpAddress: false
+      Tags: [{Key: Name, Value: !Sub '${ProjectName}-private-ec2'}]
+Outputs:
+  PublicIp: {Value: !GetAtt PublicInstance.PublicIp}
+  PrivateIp: {Value: !GetAtt PrivateInstance.PrivateIp}

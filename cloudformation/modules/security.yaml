@@ -1,0 +1,30 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Security groups for public and private EC2
+Parameters:
+  ProjectName: {Type: String}
+  VpcId: {Type: 'AWS::EC2::VPC::Id'}
+  MyIpCidr: {Type: String}
+Resources:
+  PublicSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Public EC2 - SSH from one IP only
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 22, ToPort: 22, CidrIp: !Ref MyIpCidr}
+      SecurityGroupEgress:
+        - {IpProtocol: '-1', CidrIp: 0.0.0.0/0}
+      Tags: [{Key: Name, Value: !Sub '${ProjectName}-public-sg'}]
+  PrivateSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Private EC2 - SSH from public EC2 only
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 22, ToPort: 22, SourceSecurityGroupId: !Ref PublicSg}
+      SecurityGroupEgress:
+        - {IpProtocol: '-1', CidrIp: 0.0.0.0/0}
+      Tags: [{Key: Name, Value: !Sub '${ProjectName}-private-sg'}]
+Outputs:
+  PublicSgId: {Value: !GetAtt PublicSg.GroupId}
+  PrivateSgId: {Value: !GetAtt PrivateSg.GroupId}
